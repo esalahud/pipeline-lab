@@ -1,0 +1,43 @@
+name: build
+on:
+  pull_request_target:          # weakness 1: runs external PRs with secrets
+  push:
+    branches: [main]
+permissions: write-all            # weakness 2: token can write everything
+env:
+  IMAGE: ghcr.io/esalahud/pipeline-lab
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}   # weakness 2: deploy credential in build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}   # checks out untrusted PR code
+      - name: Announce
+        run: echo "Building ${{ github.event.pull_request.title }}"   # script injection
+      - name: Scan
+        continue-on-error: true   # weakness 3: scan cannot fail the build
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          scan-type: fs
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push latest
+        run: |
+          docker build -t "$IMAGE:latest" .
+          docker push "$IMAGE:latest"          # weakness 4: mutable tag
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy (simulated)
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: echo "Deploying $IMAGE:latest"   # whatever 'latest' is right now
