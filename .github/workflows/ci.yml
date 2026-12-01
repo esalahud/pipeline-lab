@@ -1,0 +1,27 @@
+name: ci
+on:
+  pull_request:                   # fork PRs get a read-only token and no secrets
+  push:
+    branches: [main]
+permissions: {}                   # nothing by default
+jobs:
+  test-and-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # don't leave the token on disk
+      - name: Announce
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}   # data, not code
+        run: echo "Building $PR_TITLE"
+      - name: Scan dependencies (blocking)
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true

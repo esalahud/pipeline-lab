@@ -1,0 +1,69 @@
+warning[artipacked]: credential persistence through GitHub Actions artifacts
+  --> .github/workflows/build.yml:15:9
+   |
+15 |         - uses: actions/checkout@v4
+   |  _________^
+16 | |         with:
+17 | |           ref: ${{ github.event.pull_request.head.sha }}   # checks out untrusted PR code
+   | |_________________________________________________________________________________________^ does not set persist-credentials: false
+   |
+   = note: audit confidence → Low
+   = note: this finding has an auto-fix
+   = help: audit documentation → https://docs.zizmor.sh/audits/#artipacked
+
+error[excessive-permissions]: overly broad permissions
+ --> .github/workflows/build.yml:6:1
+  |
+6 | permissions: write-all            # weakness 2: token can write everything
+  | ^^^^^^^^^^^^^^^^^^^^^^ uses write-all permissions
+  |
+  = note: audit confidence → High
+  = help: audit documentation → https://docs.zizmor.sh/audits/#excessive-permissions
+
+error[dangerous-triggers]: use of fundamentally insecure workflow trigger
+ --> .github/workflows/build.yml:3:3
+  |
+3 |   pull_request_target:          # weakness 1: runs external PRs with secrets
+  |   ^^^^^^^^^^^^^^^^^^^ pull_request_target is almost always used insecurely
+  |
+  = note: audit confidence → Medium
+  = help: audit documentation → https://docs.zizmor.sh/audits/#dangerous-triggers
+
+error[template-injection]: code injection via template expansion
+  --> .github/workflows/build.yml:19:33
+   |
+19 |         run: echo "Building ${{ github.event.pull_request.title }}"   # script injection
+   |         --- this run block      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ may expand into attacker-controllable code
+   |
+   = note: audit confidence → High
+   = note: this finding has an auto-fix
+   = help: audit documentation → https://docs.zizmor.sh/audits/#template-injection
+
+error[unpinned-uses]: unpinned action reference
+  --> .github/workflows/build.yml:15:15
+   |
+15 |       - uses: actions/checkout@v4
+   |               ^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses
+
+error[unpinned-uses]: unpinned action reference
+  --> .github/workflows/build.yml:22:15
+   |
+22 |         uses: aquasecurity/trivy-action@0.35.0
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses
+
+error[unpinned-uses]: unpinned action reference
+  --> .github/workflows/build.yml:27:15
+   |
+27 |       - uses: docker/login-action@v3
+   |               ^^^^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses
+
+12 findings (5 suppressed, 2 unsafe fixes): 0 informational, 0 low, 1 medium, 6 high
