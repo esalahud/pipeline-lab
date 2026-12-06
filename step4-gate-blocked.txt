@@ -1,0 +1,1 @@
+test-and-scan	fail	22s	https://github.com/esalahud/pipeline-lab/actions/runs/47656941745/job/146105446454	
